@@ -1,0 +1,5 @@
+groups:
+- name: my-test-metric
+  rules:
+  - alert: my_test_metric
+    expr: my_test_metric > 0

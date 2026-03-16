@@ -1,0 +1,86 @@
+version: '2'
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus
+    hostname: prometheus
+    volumes:
+      - /opt/prometheus/rules/:/etc/prometheus/rules/
+      - /opt/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - 9090:9090
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      # log.level => [debug, info, warn, error]
+      - '--log.level=debug'
+      #- '--storage.tsdb.retention=30d'
+    logging:
+      driver: "json-file"
+
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: alertmanager
+    hostname: alertmanager
+    ports:
+      - 9093:9093
+    volumes:
+      - /opt/alertmanager/:/opt/alertmanager/
+    command:
+      - '--config.file=/opt/alertmanager/alertmanager.yml'
+      - '--log.level=debug'
+    logging:
+      driver: "json-file"
+
+  webhook:
+    image: webhook:latest
+    container_name: webhook
+    hostname: webhook
+    ports:
+      - 4567:4567
+    logging:
+      driver: "json-file"
+
+  httpd01:
+    image: httpd:alpine
+    container_name: httpd01
+    hostname: httpd01
+    ports:
+      - 9001:80
+    volumes:
+      - /opt/httpd01/:/usr/local/apache2/htdocs/
+    logging:
+      driver: "json-file"
+
+  httpd02:
+    image: httpd:alpine
+    container_name: httpd02
+    hostname: httpd02
+    ports:
+      - 9002:80
+    volumes:
+      - /opt/httpd02/:/usr/local/apache2/htdocs/
+    logging:
+      driver: "json-file"
+
+  httpd03:
+    image: httpd:alpine
+    container_name: httpd03
+    hostname: httpd03
+    ports:
+      - 9003:80
+    volumes:
+      - /opt/httpd03/:/usr/local/apache2/htdocs/
+    logging:
+      driver: "json-file"
+
+  httpd04:
+    image: httpd:alpine
+    container_name: httpd04
+    hostname: httpd04
+    ports:
+      - 9004:80
+    volumes:
+      - /opt/httpd04/:/usr/local/apache2/htdocs/
+    logging:
+      driver: "json-file"

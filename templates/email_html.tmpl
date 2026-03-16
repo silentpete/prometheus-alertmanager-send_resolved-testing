@@ -1,0 +1,32 @@
+{{/* Displays the alert text in Slack */}}
+{{ define "email_html" }}
+  {{ if eq (len .Alerts) 1 }}
+    {{ template "email_single_alert" . }}
+  {{ else }}
+    {{ template "email_multi_alert" . }}
+  {{ end }}
+{{ end }}
+
+{{ define "email_single_alert" -}}
+  {{ if eq .Status "firing" -}}
+    {{ .Labels.instance }} - firing.
+    {{ .Alerts.Firing | len }} *Alert:* {{ .Status }}
+  {{- end }}
+  {{ if eq .Status "resolved" -}}
+    {{ .Labels.instance }} - resolved.
+    {{ .Alerts.Resolved | len }} *Alert:* {{ .Status }}
+  {{- end }}
+{{- end }}
+
+{{ define "email_multi_alert" -}}
+  {{ if eq .Status "firing" -}}
+    {{ range .Alerts.Firing }}{{ .Labels.instance }} {{ end }}firing.<br />
+    {{ if gt ( .Alerts.Resolved | len ) 0 -}}
+      {{ range .Alerts.Resolved }}{{ .Labels.instance }} {{ end }}resolved.<br />
+    {{- end }}
+  {{- end }}
+  {{ if eq .Status "resolved" -}}
+    {{ range .Alerts.Resolved }}{{ .Labels.instance }} {{ end }} resolved.<br />
+    All alerts resolved!<br />
+  {{- end }}
+{{- end }}

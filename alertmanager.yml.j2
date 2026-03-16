@@ -1,0 +1,40 @@
+#jinja2:variable_start_string:'[%', variable_end_string:'%]', trim_blocks: False
+global:
+
+route:
+  group_wait: 60s
+  group_interval: 5m
+  repeat_interval: 1h
+
+  # Group incoming alerts by
+  group_by: ['alertname']
+
+  # Default receiver
+  receiver: email-from-alertmanager
+
+templates:
+- '/opt/alertmanager/templates/*.tmpl'
+
+receivers:
+- name: 'email-from-alertmanager'
+  email_configs:
+  - send_resolved: true
+    to: '[% gmail_username %]@gmail.com'
+    from: 'alertmanager@company.com'
+    smarthost: 'smtp.gmail.com:587'
+    auth_username: '[% gmail_username %]@gmail.com'
+    auth_identity: 'alertmanager'
+    auth_password: '[% gmail_auth_token %]'
+    html: '{{ template "email_html" . }}'
+
+# To use the webhook, the docker container should have been built
+# This allows output of the json coming from Prometheus
+# - name: 'email-from-alertmanager'
+#   webhook_configs:
+#   - url: "http://webhook:4567/"
+#     send_resolved: true
+
+# Reference
+# - https://www.robustperception.io/sending-email-with-the-alertmanager-via-gmail/
+# - https://support.google.com/accounts/answer/185833?hl=en
+# - https://hub.docker.com/r/prom/alertmanager/

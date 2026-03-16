@@ -1,0 +1,125 @@
+- name: testing prometheus alertmanager send warning playbook
+  hosts: localhost
+  connection: local
+  become: true
+  become_method: sudo
+  vars:
+    cleanup: false
+
+  tasks:
+    - name: Check for pre-reqs
+      when:
+        - cleanup | bool == false
+      block:
+        - name: gmail_username
+          when:
+            - gmail_username is not defined
+          fail:
+            msg: "please define the gmail_username"
+
+        - name: gmail_auth_token
+          when:
+            - gmail_auth_token is not defined
+          fail:
+            msg: "please define the gmail_auth_token"
+
+    - name: Prometheus stuff
+      when:
+        - cleanup | bool == false
+      block:
+        - name: create prometheus directories
+          file:
+            path: '{{ item }}'
+            state: directory
+          with_items:
+            - /opt/prometheus
+            - /opt/prometheus/rules
+
+        - name: copy prometheus config into place
+          copy:
+            src: prometheus.yml
+            dest: /opt/prometheus/prometheus.yml
+
+        - name: copy prometheus rule files to remote host
+          copy:
+            src: "{{ item }}"
+            dest: /opt/prometheus/rules/
+          with_items:
+            - "rules/"
+
+    - name: Alertmanager stuff
+      when:
+        - cleanup | bool == false
+      block:
+        - name: create alertmanager directories
+          file:
+            path: '{{ item }}'
+            state: directory
+          with_items:
+            - /opt/alertmanager
+            - /opt/alertmanager/templates
+        - name: copy alertmanager config into place
+          template:
+            src: alertmanager.yml.j2
+            dest: /opt/alertmanager/alertmanager.yml
+        - name: copy alertmanager template files to remote host
+          copy:
+            src: "{{ item }}"
+            dest: /opt/alertmanager/templates/
+          with_items:
+            - "templates/"
+
+    - name: build webhook from Dockerfile
+      when:
+        - cleanup | bool == false
+      block:
+        - name: build Dockerfile
+          docker_image:
+            source: build
+            name: webhook
+            build:
+              path: ./
+
+    - name: httpd stuff
+      when:
+        - cleanup | bool == false
+      block:
+        - name: create httpd directories
+          file:
+            path: '{{ item }}'
+            state: directory
+          with_items:
+            - /opt/httpd01
+            - /opt/httpd01/metrics
+            - /opt/httpd02
+            - /opt/httpd02/metrics
+            - /opt/httpd03
+            - /opt/httpd03/metrics
+            - /opt/httpd04
+            - /opt/httpd04/metrics
+
+        - name: copy httpd config into place
+          copy:
+            src: index.html
+            dest: '{{ item }}'
+          with_items:
+            - /opt/httpd01/metrics/index.html
+            - /opt/httpd02/metrics/index.html
+            - /opt/httpd03/metrics/index.html
+            - /opt/httpd04/metrics/index.html
+
+    - name: Run Cleanup
+      when:
+        - cleanup | bool == true
+      block:
+        - name: remove created directories
+          file:
+            path: '{{ item }}'
+            state: absent
+          with_items:
+            - /opt/prometheus
+            - /opt/alertmanager
+            - /opt/httpd01
+            - /opt/httpd02
+            - /opt/httpd03
+            - /opt/httpd04
